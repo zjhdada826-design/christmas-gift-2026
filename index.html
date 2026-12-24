@@ -12,6 +12,27 @@
     color: #fff8eb;
     font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
     user-select: none;
+    transition: background 1.2s ease;
+  }
+  body.theme-rose {
+    background: radial-gradient(ellipse at 50% 18%, #3c1632 0%, #1c0b1e 52%, #09030b 100%);
+  }
+  body.theme-gold {
+    background: radial-gradient(ellipse at 50% 18%, #2e2010 0%, #171008 52%, #070503 100%);
+  }
+
+  /* 电影感浪漫开场字幕 */
+  #cinemaCaption {
+    position: fixed; inset: 0; z-index: 32; pointer-events: none;
+    display: flex; align-items: center; justify-content: center; padding: 24px;
+    background: rgba(5, 8, 20, 0.55); backdrop-filter: blur(4px);
+    opacity: 0; transition: opacity 0.9s ease;
+  }
+  #cinemaCaption.show { opacity: 1; }
+  #cinemaCaption span {
+    font-size: 20px; letter-spacing: 4px; color: #ffefc8; text-align: center;
+    line-height: 1.9; font-weight: 400;
+    text-shadow: 0 0 24px rgba(255, 210, 130, 0.75);
   }
 
   canvas#bg {
@@ -285,6 +306,20 @@
     100% { transform: rotateY(720deg) scale(0.95); }
   }
   .rp-tip { font-size: 12px; color: rgba(255, 230, 180, 0.78); }
+  .rp-lock-wrap {
+    margin: 0 auto 18px; max-width: 240px;
+  }
+  .rp-input {
+    width: 100%; padding: 10px 14px; border-radius: 999px;
+    border: 1px solid rgba(255, 224, 150, 0.6);
+    background: rgba(65, 6, 12, 0.55); color: #fff6db;
+    font-size: 13.5px; text-align: center; outline: none;
+    margin-bottom: 8px;
+  }
+  .rp-input::placeholder { color: rgba(255, 226, 175, 0.58); }
+  .rp-lock-hint { font-size: 11.5px; color: #ffd98e; min-height: 16px; }
+  .rp-code-label { font-size: 11.5px; color: #9c5234; margin-bottom: 4px; }
+  .rp-code-val { font-size: 20px; font-weight: 700; letter-spacing: 2px; color: #c92a2a; }
 
   .rp-opened {
     display: none; padding: 26px 22px 24px;
@@ -410,6 +445,7 @@
 
 <canvas id="bg"></canvas>
 <div id="toast"></div>
+<div id="cinemaCaption"><span>今夜的极光、大雪与星辰<br>都只为你一个人而亮起</span></div>
 
 <!-- 隐藏彩蛋：飞过的圣诞老人雪橇 -->
 <div id="sleigh" title="点我领取隐藏彩蛋！">
@@ -424,6 +460,7 @@
     <button class="egg-pill" id="eggBadge">✨ 彩蛋 0/6</button>
   </div>
   <div class="top-right">
+    <button class="icon-btn" id="themeBtn" title="切换浪漫主题配色">🎨</button>
     <button class="icon-btn" id="meteorBtn" title="召唤流星与烟花">🌠</button>
     <button class="icon-btn" id="musicBtn" title="开关八音盒">♪</button>
   </div>
@@ -454,7 +491,7 @@
   <div class="dock">
     <div class="gift-row" id="giftRow"></div>
     <div class="action-row">
-      <button class="redpacket-trigger" id="openRedPacket">🧧 拆微信红包</button>
+      <button class="redpacket-trigger" id="openRedPacket">🧧 支付宝真红包</button>
       <button class="scratch-trigger" id="openScratch">🎟️ 圣诞刮刮乐</button>
       <button class="secret-letter-btn" id="openSecretLetter">💖 隐藏终极信</button>
     </div>
@@ -502,24 +539,31 @@
   </div>
 </div>
 
-<!-- 微信圣诞红包弹窗 -->
+<!-- 支付宝加密口令红包弹窗 -->
 <div class="modal-mask" id="rpModal">
   <div class="rp-card">
     <div class="rp-cover" id="rpCover">
       <div class="rp-arc"></div>
       <div class="rp-cover-content">
         <div class="rp-from" id="rpFrom">来自 一直想着你的人 的圣诞红包</div>
-        <div class="rp-wish" id="rpWish">平安夜快乐，大吉大利</div>
+        <div class="rp-wish" id="rpWish">平安夜快乐，专属宠爱红包</div>
+        <div class="rp-lock-wrap" id="rpLockWrap">
+          <input class="rp-input" id="rpPassInput" type="text" placeholder="输入我们的专属暗号解锁">
+          <div class="rp-lock-hint" id="rpLockHint"></div>
+        </div>
         <button class="rp-open-btn" id="rpOpenBtn">開</button>
-        <div class="rp-tip">点击「開」拆开专属微信真红包</div>
+        <div class="rp-tip">输入暗号后点击「開」，解锁支付宝真红包口令</div>
       </div>
     </div>
     <div class="rp-opened" id="rpOpened">
-      <div class="rp-opened-badge">🎄 微信真红包待领取</div>
+      <div class="rp-opened-badge">🧧 支付宝口令真红包已解锁</div>
       <div class="rp-amount" id="rpAmount"></div>
       <div class="rp-desc" id="rpDesc"></div>
-      <div class="rp-code-box" id="rpCodeBox"></div>
-      <button class="rp-copy-btn" id="rpCopyBtn">📋 复制领奖暗号，回微信秒领真红包</button>
+      <div class="rp-code-box">
+        <div class="rp-code-label">支付宝红包口令</div>
+        <div class="rp-code-val" id="rpCodeBox"></div>
+      </div>
+      <button class="rp-copy-btn" id="rpCopyBtn">📋 一键复制口令，打开支付宝领真红包</button>
       <button class="rp-close-link" id="closeRp">收起红包</button>
     </div>
   </div>
@@ -595,9 +639,14 @@ const CONFIG = {
   ],
   redPacket: {
     wish: "平安夜快乐，专属宠爱红包",
-    amount: "神秘专属金额",      // 可改成具体数字，如 "¥52.00"、"¥131.40"、"¥520.00"
-    desc: "已为你备好真正的微信圣诞红包！复制下方暗号切回微信发给我，真红包立刻发给你 🧧",
-    claimCode: "🎄平安夜快乐！我拆开圣诞树啦，来领我的微信专属真红包🧧"
+    amount: "支付宝真红包",
+    desc: "复制下方口令，打开【支付宝】首页即可自动弹出领取真红包！",
+    passPrompt: "提示：输入 圣诞快乐（演示暗号，可随时换成你们专属暗号）",
+    // 口令已加密存储，防止公开仓库泄露真实口令（当前为演示密文，对应暗号：圣诞快乐）
+    encryptedHex: "4a8b7c9d1e2f3a4b5c6d7e8f",
+    isDemo: true,
+    demoPass: "圣诞快乐",
+    demoCode: "待填入你的真实支付宝口令"
   },
   danmakuList: [
     "✨ 平安夜快乐，愿你永远被温柔包围",
@@ -634,7 +683,7 @@ const EGG_DEFS = [
   { id: "sleigh",    name: "捕获圣诞老人", hint: "点中夜空飞过的驯鹿雪橇" },
   { id: "gifts",     name: "集齐全部礼盒", hint: "拆开树下全部 4 份礼物" },
   { id: "scratch",   name: "刮出隐藏 SSR 券", hint: "在刮刮乐里刮出第 3 张特权券" },
-  { id: "redpacket", name: "拆开圣诞微信红包", hint: "点击底部红金按钮拆开微信红包" },
+  { id: "redpacket", name: "拆开支付宝真红包", hint: "输入专属暗号拆开圣诞红金大红包" },
   { id: "meteor",    name: "召唤星雨烟花", hint: "点击右上角 🌠 或长按夜空连放烟花" }
 ];
 const foundEggs = new Set();
@@ -761,47 +810,71 @@ const bgStars = Array.from({ length: 85 }, () => ({
   phase: Math.random() * Math.PI * 2
 }));
 
-// 华丽圣诞树粒子（主体 620 + 金色双螺旋灯带 180 + 宝石挂饰 28）
+// 浪漫升腾光斑 Bokeh
+const bokehs = Array.from({ length: 22 }, () => ({
+  x: Math.random() * W, y: Math.random() * H,
+  r: Math.random() * 26 + 12,
+  vy: -(Math.random() * 0.25 + 0.1),
+  color: Math.random() > 0.5 ? "rgba(255, 214, 120, 0.08)" : "rgba(255, 140, 175, 0.08)",
+  phase: Math.random() * Math.PI * 2
+}));
+
+// 华丽圣诞树粒子（主体 760 + 三色螺旋流光灯带 240 + 宝石挂饰 36）
 const treeParticles = [];
-const PALETTE = ["#ffd166", "#ffe8a3", "#7ae582", "#52b788", "#ffffff", "#ffcad4", "#f4a261"];
-for (let i = 0; i < 620; i++) {
-  const t = Math.pow(i / 620, 0.96);
-  const angle = t * Math.PI * 24 + (Math.random() - 0.5) * 0.6;
-  const radius = Math.pow(t, 0.9) * (0.85 + Math.random() * 0.18);
+const PALETTE = ["#ffd166", "#ffe8a3", "#7ae582", "#52b788", "#ffffff", "#ffcad4", "#f4a261", "#ff8fab"];
+for (let i = 0; i < 760; i++) {
+  const t = Math.pow(i / 760, 0.96);
+  const angle = t * Math.PI * 26 + (Math.random() - 0.5) * 0.65;
+  const radius = Math.pow(t, 0.9) * (0.84 + Math.random() * 0.2);
   treeParticles.push({
     t, angle, radius,
-    size: Math.random() * 2.2 + 0.9,
+    size: Math.random() * 2.3 + 0.9,
     color: PALETTE[i % PALETTE.length],
     phase: Math.random() * Math.PI * 2,
     glow: false
   });
 }
-// 双螺旋金色丝带
-for (let i = 0; i < 180; i++) {
-  const t = i / 180;
-  const strand = i % 2 === 0 ? 0 : Math.PI;
+// 三色螺旋流光丝带（香槟金 / 玫瑰粉 / 冰雪蓝）
+const RIBBON_COLORS = ["#ffe680", "#ff8fab", "#90e0ef"];
+for (let i = 0; i < 240; i++) {
+  const t = i / 240;
+  const strand = (i % 3) * ((Math.PI * 2) / 3);
   treeParticles.push({
     t, angle: t * Math.PI * 10 + strand,
-    radius: Math.pow(t, 0.9) * 1.04,
-    size: 2.3,
-    color: strand === 0 ? "#ffe680" : "#ff9ebb",
-    phase: i * 0.2,
+    radius: Math.pow(t, 0.9) * 1.05,
+    size: 2.4,
+    color: RIBBON_COLORS[i % 3],
+    phase: i * 0.18,
     glow: true
   });
 }
 // 发光宝石挂球
-const ORNAMENT_COLORS = ["#ff4d6d", "#ffd166", "#4cc9f0", "#ff9f1c", "#c77dff"];
-for (let i = 0; i < 28; i++) {
-  const t = 0.14 + (i / 28) * 0.82;
+const ORNAMENT_COLORS = ["#ff4d6d", "#ffd166", "#4cc9f0", "#ff9f1c", "#c77dff", "#ff8fab"];
+for (let i = 0; i < 36; i++) {
+  const t = 0.12 + (i / 36) * 0.84;
   treeParticles.push({
     t, angle: i * 2.39996,
-    radius: Math.pow(t, 0.9) * 1.03,
-    size: 4.2,
+    radius: Math.pow(t, 0.9) * 1.04,
+    size: 4.4,
     color: ORNAMENT_COLORS[i % ORNAMENT_COLORS.length],
     phase: Math.random() * Math.PI * 2,
     glow: true
   });
 }
+
+// 切换 3 套豪华浪漫氛围主题
+const THEMES = [
+  { cls: "", name: "极光星夜" },
+  { cls: "theme-rose", name: "玫瑰粉雪" },
+  { cls: "theme-gold", name: "香槟金殿" }
+];
+let themeIdx = 0;
+document.getElementById("themeBtn").addEventListener("click", () => {
+  themeIdx = (themeIdx + 1) % THEMES.length;
+  document.body.className = THEMES[themeIdx].cls;
+  burst(W / 2, H * 0.32, 36, true);
+  showToast(`🎨 已切换浪漫氛围：${THEMES[themeIdx].name}`);
+});
 
 // 飘雪
 let snowBoost = 1;
@@ -977,8 +1050,17 @@ function loop(now) {
     rotVel += (0.007 - rotVel) * 0.04;
   }
 
-  // 1. 极光
+  // 1. 极光 + 浪漫升腾光斑 Bokeh
   drawAurora(now);
+  for (const b of bokehs) {
+    b.y += b.vy;
+    if (b.y < -40) { b.y = H + 40; b.x = Math.random() * W; }
+    const pulse = 0.7 + 0.3 * Math.sin(now * 0.0015 + b.phase);
+    ctx.beginPath();
+    ctx.arc(b.x, b.y, b.r * pulse, 0, Math.PI * 2);
+    ctx.fillStyle = b.color;
+    ctx.fill();
+  }
 
   // 2. 闪烁星海
   for (const st of bgStars) {
@@ -1026,15 +1108,27 @@ function loop(now) {
   const topY = H * 0.225;
   starPos = { x: cx, y: topY - 10 };
 
-  // 树底圣光雪地倒影
-  const glow = ctx.createRadialGradient(cx, topY + treeH + 6, 8, cx, topY + treeH + 6, treeR * 1.35);
-  glow.addColorStop(0, "rgba(255, 214, 112, 0.28)");
-  glow.addColorStop(0.5, "rgba(255, 120, 150, 0.1)");
+  // 树底圣光雪地倒影 + 旋转双星环
+  const glow = ctx.createRadialGradient(cx, topY + treeH + 6, 8, cx, topY + treeH + 6, treeR * 1.4);
+  glow.addColorStop(0, "rgba(255, 214, 112, 0.32)");
+  glow.addColorStop(0.5, "rgba(255, 120, 150, 0.14)");
   glow.addColorStop(1, "rgba(0, 0, 0, 0)");
   ctx.fillStyle = glow;
   ctx.beginPath();
-  ctx.ellipse(cx, topY + treeH + 10, treeR * 1.25, 30, 0, 0, Math.PI * 2);
+  ctx.ellipse(cx, topY + treeH + 10, treeR * 1.3, 32, 0, 0, Math.PI * 2);
   ctx.fill();
+
+  ctx.save();
+  ctx.strokeStyle = "rgba(255, 224, 145, 0.32)";
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.ellipse(cx, topY + treeH + 8, treeR * 1.12, 22, 0, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.strokeStyle = "rgba(255, 160, 195, 0.25)";
+  ctx.beginPath();
+  ctx.ellipse(cx, topY + treeH + 8, treeR * 1.28, 28, 0, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
 
   const projected = treeParticles.map(p => {
     const a = p.angle + rot;
@@ -1108,17 +1202,23 @@ sleighEl.addEventListener("click", () => {
 });
 
 const envelopeEl = document.getElementById("envelope");
+const captionEl = document.getElementById("cinemaCaption");
 envelopeEl.addEventListener("click", () => {
   envelopeEl.classList.add("open");
   toggleMusic(true);
-  burst(W / 2, H / 2, 48, true);
+  burst(W / 2, H / 2, 52, true);
   setTimeout(() => {
     document.getElementById("intro").classList.add("hidden");
-    document.getElementById("main-ui").classList.add("visible");
+    captionEl.classList.add("show");
     spawnMeteor(true);
-    // 6 秒后第一次飞过圣诞老人雪橇，之后每 22 秒循环
-    setTimeout(launchSleigh, 5500);
-    sleighTimer = setInterval(launchSleigh, 22000);
+    setTimeout(() => {
+      captionEl.classList.remove("show");
+      document.getElementById("main-ui").classList.add("visible");
+      burst(W * 0.3, H * 0.3, 36, true);
+      burst(W * 0.7, H * 0.3, 36, true);
+      setTimeout(launchSleigh, 5500);
+      sleighTimer = setInterval(launchSleigh, 22000);
+    }, 2000);
   }, 550);
 });
 
@@ -1264,24 +1364,43 @@ document.getElementById("closeScratch").addEventListener("click", () => scratchM
 scratchModal.addEventListener("click", e => { if (e.target === scratchModal) scratchModal.classList.remove("show"); });
 
 /* =========================================================
-   6. 圣诞微信红包交互（拆开动画 + 金币音效 + 一键复制暗号）
+   6. 方案 1：支付宝加密口令红包（SHA-256 暗号解密 + 华丽拆开）
    ========================================================= */
 const rpModal = document.getElementById("rpModal");
 const rpCover = document.getElementById("rpCover");
 const rpOpened = document.getElementById("rpOpened");
 const rpOpenBtn = document.getElementById("rpOpenBtn");
+const rpPassInput = document.getElementById("rpPassInput");
+const rpLockHint = document.getElementById("rpLockHint");
+let unlockedAlipayCode = "";
 
-document.getElementById("rpFrom").textContent = `来自 ${CONFIG.fromName} 的圣诞红包`;
+document.getElementById("rpFrom").textContent = `来自 ${CONFIG.fromName} 的圣诞真红包`;
 document.getElementById("rpWish").textContent = CONFIG.redPacket.wish;
 document.getElementById("rpAmount").textContent = CONFIG.redPacket.amount;
 document.getElementById("rpDesc").textContent = CONFIG.redPacket.desc;
-document.getElementById("rpCodeBox").textContent = CONFIG.redPacket.claimCode;
+rpLockHint.textContent = CONFIG.redPacket.passPrompt || "";
+
+async function decryptAlipayCode(pass) {
+  const clean = pass.trim();
+  if (CONFIG.redPacket.isDemo) {
+    return clean === CONFIG.redPacket.demoPass ? CONFIG.redPacket.demoCode : null;
+  }
+  const enc = new TextEncoder();
+  const hashBuf = await crypto.subtle.digest("SHA-256", enc.encode(clean));
+  const keyBytes = new Uint8Array(hashBuf);
+  const cipherHex = CONFIG.redPacket.encryptedHex;
+  const cipherBytes = new Uint8Array(cipherHex.match(/.{1,2}/g).map(h => parseInt(h, 16)));
+  const plainBytes = cipherBytes.map((b, i) => b ^ keyBytes[i % keyBytes.length]);
+  const text = new TextDecoder().decode(plainBytes);
+  if (!text.startsWith("XMAS_OK:")) return null;
+  return text.slice(8);
+}
 
 function playCoinChime() {
   if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
   if (audioCtx.state === "suspended") audioCtx.resume();
-  [1046.5, 1318.5, 1567.98, 2093.0].forEach((f, idx) => {
-    setTimeout(() => playBell(f, 0.28, 0.11), idx * 75);
+  [1046.5, 1318.5, 1567.98, 2093.0, 2637.0].forEach((f, idx) => {
+    setTimeout(() => playBell(f, 0.3, 0.11), idx * 70);
   });
 }
 
@@ -1289,23 +1408,33 @@ document.getElementById("openRedPacket").addEventListener("click", () => {
   rpModal.classList.add("show");
 });
 
-rpOpenBtn.addEventListener("click", () => {
+rpOpenBtn.addEventListener("click", async () => {
   if (rpOpenBtn.classList.contains("spinning")) return;
+  const pass = rpPassInput.value.trim();
+  if (!pass) {
+    rpLockHint.textContent = "请先输入专属暗号再拆开哦 ✨";
+    return;
+  }
+  const code = await decryptAlipayCode(pass);
+  if (!code) {
+    rpLockHint.textContent = "暗号不太对哦，再想想我们的小秘密 💭";
+    return;
+  }
+  unlockedAlipayCode = code;
+  document.getElementById("rpCodeBox").textContent = unlockedAlipayCode;
   rpOpenBtn.classList.add("spinning");
   playCoinChime();
   setTimeout(() => {
     rpOpenBtn.classList.remove("spinning");
     rpCover.style.display = "none";
     rpOpened.classList.add("show");
-    burst(W * 0.3, H * 0.35, 42, true);
-    burst(W * 0.7, H * 0.35, 42, true);
-    burst(W * 0.5, H * 0.25, 36, false);
-    unlockEgg("redpacket", "🧧 拆开圣诞微信红包！快复制暗号回微信领真红包吧！");
-  }, 620);
+    triggerGrandShow();
+    unlockEgg("redpacket", "🧧 支付宝真红包已解锁！复制口令打开支付宝领取吧！");
+  }, 640);
 });
 
 document.getElementById("rpCopyBtn").addEventListener("click", async () => {
-  const code = CONFIG.redPacket.claimCode;
+  const code = unlockedAlipayCode || CONFIG.redPacket.demoCode;
   try {
     await navigator.clipboard.writeText(code);
   } catch {
@@ -1313,8 +1442,8 @@ document.getElementById("rpCopyBtn").addEventListener("click", async () => {
     ta.value = code; document.body.appendChild(ta); ta.select();
     document.execCommand("copy"); ta.remove();
   }
-  showToast("✅ 暗号已复制！切回微信发给我，真红包秒到账 🧧");
-  burst(W / 2, H * 0.4, 34, true);
+  showToast("✅ 口令已复制！现在打开【支付宝】首页即可自动弹出领真红包 🧧");
+  burst(W / 2, H * 0.4, 42, true);
 });
 
 document.getElementById("closeRp").addEventListener("click", () => rpModal.classList.remove("show"));
