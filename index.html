@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>平安夜快乐 · 专属圣诞礼物</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: radial-gradient(ellipse at 50% 20%, #162447 0%, #0b132b 55%, #050814 100%);
+    color: #fff8eb;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    user-select: none;
+  }
+
+  canvas#bg {
+    position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1;
+  }
+
+  /* 顶部栏 */
+  .top-bar {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 20;
+    display: flex; justify-content: space-between; align-items: center;
+    padding: max(16px, env(safe-area-inset-top)) 20px 12px;
+    pointer-events: none;
+  }
+  .badge {
+    font-size: 12px; letter-spacing: 2px; color: rgba(255, 232, 185, 0.85);
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 215, 130, 0.25);
+    padding: 6px 12px; border-radius: 999px;
+    backdrop-filter: blur(10px);
+  }
+  .music-btn {
+    pointer-events: auto;
+    width: 38px; height: 38px; border-radius: 50%;
+    border: 1px solid rgba(255, 215, 130, 0.35);
+    background: rgba(20, 28, 52, 0.6);
+    color: #ffd97d; font-size: 16px;
+    display: grid; place-items: center; cursor: pointer;
+    backdrop-filter: blur(10px);
+    transition: transform .2s, background .2s;
+  }
+  .music-btn:active { transform: scale(0.92); }
+  .music-btn.playing { animation: spin 6s linear infinite; box-shadow: 0 0 14px rgba(255, 217, 125, 0.35); }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* 开场信封遮罩 */
+  #intro {
+    position: fixed; inset: 0; z-index: 30;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: radial-gradient(circle at 50% 45%, rgba(28, 37, 65, 0.88), rgba(5, 8, 20, 0.96));
+    backdrop-filter: blur(8px);
+    transition: opacity .8s ease, transform .8s ease;
+    padding: 24px;
+  }
+  #intro.hidden { opacity: 0; pointer-events: none; transform: scale(1.06); }
+
+  .envelope-wrap {
+    position: relative; width: 280px; height: 185px; cursor: pointer;
+    animation: float 3.2s ease-in-out infinite;
+  }
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-10px); }
+  }
+  .envelope {
+    position: relative; width: 100%; height: 100%;
+    background: linear-gradient(145deg, #9b2226, #6b1216);
+    border-radius: 14px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6), 0 0 30px rgba(255, 190, 100, 0.15);
+    border: 1px solid rgba(255, 215, 140, 0.35);
+    overflow: hidden;
+  }
+  .envelope::before {
+    content: ""; position: absolute; top: 0; left: 0; right: 0; height: 100%;
+    background: linear-gradient(135deg, rgba(255,255,255,0.12) 0%, transparent 45%);
+    pointer-events: none;
+  }
+  .flap {
+    position: absolute; top: 0; left: 0; width: 0; height: 0;
+    border-left: 140px solid transparent;
+    border-right: 140px solid transparent;
+    border-top: 102px solid #ae2012;
+    filter: drop-shadow(0 6px 10px rgba(0,0,0,0.35));
+    transform-origin: top center;
+    transition: transform .6s cubic-bezier(.4, 0, .2, 1);
+  }
+  .envelope-wrap.open .flap { transform: rotateX(180deg); }
+  .seal {
+    position: absolute; top: 76px; left: 50%; transform: translateX(-50%);
+    width: 52px; height: 52px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #ffe699, #d4a017 65%, #996d08);
+    box-shadow: 0 4px 16px rgba(0,0,0,0.45), inset 0 1px 3px rgba(255,255,255,0.7);
+    display: grid; place-items: center;
+    color: #5c3a00; font-size: 22px; font-weight: bold;
+    transition: transform .4s, opacity .4s;
+  }
+  .envelope-wrap.open .seal { transform: translateX(-50%) scale(0); opacity: 0; }
+  .intro-text {
+    margin-top: 32px; text-align: center;
+  }
+  .intro-text h1 {
+    font-size: 22px; font-weight: 500; letter-spacing: 3px; color: #ffe8b6;
+    margin-bottom: 10px;
+  }
+  .intro-text p {
+    font-size: 13px; color: rgba(255, 240, 210, 0.72); letter-spacing: 1px;
+  }
+
+  /* 主界面 UI 层 */
+  #main-ui {
+    position: fixed; inset: 0; z-index: 10; pointer-events: none;
+    display: flex; flex-direction: column; justify-content: space-between;
+    padding: 72px 20px max(26px, env(safe-area-inset-bottom));
+    opacity: 0; transition: opacity 1s ease;
+  }
+  #main-ui.visible { opacity: 1; }
+
+  .header-title { text-align: center; }
+  .header-title h2 {
+    font-size: 26px; font-weight: 600; letter-spacing: 3px;
+    background: linear-gradient(90deg, #ffe5a3, #ffffff, #ffd166);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    text-shadow: 0 0 24px rgba(255, 215, 120, 0.25);
+  }
+  .header-title p {
+    margin-top: 6px; font-size: 13px; color: rgba(255, 240, 215, 0.78);
+    letter-spacing: 1px;
+  }
+
+  /* 底部礼物盒栏 */
+  .dock {
+    pointer-events: auto;
+    display: flex; flex-direction: column; align-items: center; gap: 14px;
+  }
+  .gift-row {
+    display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;
+  }
+  .gift-btn {
+    position: relative;
+    padding: 10px 15px; border-radius: 16px;
+    background: rgba(255, 255, 255, 0.09);
+    border: 1px solid rgba(255, 218, 140, 0.28);
+    color: #fff4dc; font-size: 13px; cursor: pointer;
+    backdrop-filter: blur(12px);
+    display: flex; align-items: center; gap: 6px;
+    transition: transform .2s, background .2s, border-color .2s;
+  }
+  .gift-btn:hover { background: rgba(255, 255, 255, 0.16); }
+  .gift-btn:active { transform: scale(0.94); }
+  .gift-btn.opened {
+    border-color: rgba(130, 230, 175, 0.45);
+    background: rgba(130, 230, 175, 0.12);
+  }
+  .gift-btn .dot {
+    width: 7px; height: 7px; border-radius: 50%; background: #ff6b6b;
+    box-shadow: 0 0 8px #ff6b6b;
+  }
+  .gift-btn.opened .dot { background: #7ae582; box-shadow: 0 0 8px #7ae582; }
+
+  .scratch-trigger {
+    padding: 12px 28px; border-radius: 999px; border: none;
+    background: linear-gradient(135deg, #f6bd60, #e76f51);
+    color: #fff; font-size: 14px; font-weight: 600; letter-spacing: 1.5px;
+    box-shadow: 0 8px 24px rgba(231, 111, 81, 0.4);
+    cursor: pointer; transition: transform .2s, box-shadow .2s;
+  }
+  .scratch-trigger:active { transform: scale(0.95); }
+
+  /* 弹窗通用 */
+  .modal-mask {
+    position: fixed; inset: 0; z-index: 40;
+    background: rgba(5, 9, 22, 0.72);
+    backdrop-filter: blur(8px);
+    display: flex; align-items: center; justify-content: center;
+    padding: 24px;
+    opacity: 0; pointer-events: none; transition: opacity .35s ease;
+  }
+  .modal-mask.show { opacity: 1; pointer-events: auto; }
+
+  .card {
+    width: 100%; max-width: 340px;
+    background: linear-gradient(160deg, rgba(32, 42, 74, 0.96), rgba(16, 22, 42, 0.98));
+    border: 1px solid rgba(255, 215, 130, 0.35);
+    border-radius: 22px; padding: 28px 24px 24px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    text-align: center;
+    transform: translateY(18px) scale(0.96);
+    transition: transform .35s cubic-bezier(.2, .9, .3, 1);
+  }
+  .modal-mask.show .card { transform: translateY(0) scale(1); }
+
+  .card-icon { font-size: 40px; margin-bottom: 12px; }
+  .card-title { font-size: 18px; color: #ffe5a3; font-weight: 600; margin-bottom: 14px; letter-spacing: 1px; }
+  .card-body {
+    font-size: 15px; line-height: 1.85; color: rgba(255, 248, 235, 0.92);
+    white-space: pre-line; margin-bottom: 22px;
+  }
+  .card-sign { font-size: 12px; color: rgba(255, 225, 165, 0.7); text-align: right; margin-top: -10px; margin-bottom: 20px; }
+  .close-btn {
+    padding: 10px 28px; border-radius: 999px;
+    border: 1px solid rgba(255, 215, 130, 0.4);
+    background: rgba(255, 215, 130, 0.14);
+    color: #ffe8b6; font-size: 14px; cursor: pointer;
+  }
+
+  /* 刮刮乐卡片 */
+  .scratch-box {
+    position: relative; width: 100%; height: 136px;
+    border-radius: 16px; overflow: hidden; margin: 14px 0 18px;
+    background: linear-gradient(135deg, #fff5e1, #ffe3b3);
+    border: 2px dashed #d4a017;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 14px; color: #7a2e1d;
+  }
+  .prize-tag { font-size: 11px; letter-spacing: 2px; color: #b5542c; margin-bottom: 6px; }
+  .prize-main { font-size: 19px; font-weight: 700; margin-bottom: 6px; }
+  .prize-sub { font-size: 12px; color: #8c4a32; }
+  canvas#scratchCanvas {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    touch-action: none; cursor: crosshair;
+  }
+  .scratch-hint { font-size: 12px; color: rgba(255, 230, 180, 0.75); margin-bottom: 16px; }
+</style>
+</head>
+<body>
+
+<canvas id="bg"></canvas>
+
+<!-- 顶部 -->
+<div class="top-bar">
+  <div class="badge">CHRISTMAS EVE · 2026</div>
+  <button class="music-btn" id="musicBtn" title="开关八音盒">♪</button>
+</div>
+
+<!-- 开场信封 -->
+<div id="intro">
+  <div class="envelope-wrap" id="envelope">
+    <div class="envelope">
+      <div class="flap"></div>
+      <div class="seal">✦</div>
+    </div>
+  </div>
+  <div class="intro-text">
+    <h1 id="introHeading">致特别的你</h1>
+    <p>轻触金色火漆印，拆开你的平安夜礼物</p>
+  </div>
+</div>
+
+<!-- 主界面 -->
+<div id="main-ui">
+  <div class="header-title">
+    <h2 id="mainTitle">平安夜快乐</h2>
+    <p id="mainSubtitle">点一点树下的礼物盒，藏着写给你的悄悄话</p>
+  </div>
+
+  <div class="dock">
+    <div class="gift-row" id="giftRow"></div>
+    <button class="scratch-trigger" id="openScratch">✨ 刮开你的圣诞专属兑换券</button>
+  </div>
+</div>
+
+<!-- 悄悄话弹窗 -->
+<div class="modal-mask" id="noteModal">
+  <div class="card">
+    <div class="card-icon" id="noteIcon">🎁</div>
+    <div class="card-title" id="noteTitle"></div>
+    <div class="card-body" id="noteBody"></div>
+    <div class="card-sign" id="noteSign"></div>
+    <button class="close-btn" id="closeNote">收好这份心意</button>
+  </div>
+</div>
+
+<!-- 刮刮乐弹窗 -->
+<div class="modal-mask" id="scratchModal">
+  <div class="card">
+    <div class="card-icon">🎟️</div>
+    <div class="card-title">圣诞终极特权券</div>
+    <div class="scratch-box">
+      <div class="prize-tag">VIP CHRISTMAS PASS</div>
+      <div class="prize-main" id="prizeMain"></div>
+      <div class="prize-sub" id="prizeSub"></div>
+      <canvas id="scratchCanvas"></canvas>
+    </div>
+    <div class="scratch-hint" id="scratchHint">用手指或鼠标刮开金色涂层 👆</div>
+    <button class="close-btn" id="closeScratch">放进心愿口袋</button>
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   ✨ 专属定制区：改这里就能变成你们独一无二的圣诞礼物 ✨
+   ========================================================= */
+const CONFIG = {
+  toName: "特别的你",           // 对方称呼（如：小满、亲爱的某某）
+  fromName: "一直想着你的人",    // 你的落款
+  subtitle: "愿今晚的雪和星光，都偏爱站在我面前的你",
+  gifts: [
+    {
+      label: "第一份",
+      icon: "🍎",
+      title: "平安夜的苹果",
+      text: "把最甜的平安果留给你，\n愿你岁岁平安，每天都有好心情，\n所有小烦恼都被今晚的雪悄悄盖住。"
+    },
+    {
+      label: "第二份",
+      icon: "🧣",
+      title: "冬日暖意",
+      text: "天气冷了，记得多穿一点。\n如果风太大、手太凉，\n随时来找我，我的外套和拥抱一直留着。"
+    },
+    {
+      label: "第三份",
+      icon: "✨",
+      title: "一点小私心",
+      text: "圣诞老人负责实现全世界的愿望，\n而我只想贪心一点：\n今年的圣诞节，和以后的很多个节日，都想和你一起过。"
+    }
+  ],
+  coupon: {
+    main: "无条件答应你一个心愿",
+    sub: "一顿想吃的大餐 / 一场约会 / 随时召唤，永久有效"
+  }
+};
+
+/* =========================================================
+   初始化文案
+   ========================================================= */
+document.getElementById("introHeading").textContent = `致 ${CONFIG.toName}`;
+document.getElementById("mainTitle").textContent = `${CONFIG.toName}，平安夜快乐`;
+document.getElementById("mainSubtitle").textContent = CONFIG.subtitle;
+document.getElementById("prizeMain").textContent = CONFIG.coupon.main;
+document.getElementById("prizeSub").textContent = CONFIG.coupon.sub;
+
+/* =========================================================
+   1. 纯 Web Audio 八音盒（We Wish You a Merry Christmas）
+   ========================================================= */
+let audioCtx = null, musicTimer = null, isPlaying = false, noteIdx = 0;
+const MELODY = [
+  [392, .45], [523.25, .45], [523.25, .25], [587.33, .25], [523.25, .25], [493.88, .25],
+  [440, .45], [440, .45], [440, .45],
+  [587.33, .45], [587.33, .25], [659.25, .25], [587.33, .25], [523.25, .25],
+  [493.88, .45], [392, .45], [392, .45],
+  [659.25, .45], [659.25, .25], [698.46, .25], [659.25, .25], [587.33, .25],
+  [523.25, .45], [440, .45], [392, .25], [392, .25],
+  [440, .45], [587.33, .45], [493.88, .45], [523.25, .9]
+];
+
+function playBell(freq, dur) {
+  if (!audioCtx) return;
+  const now = audioCtx.currentTime;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = "sine";
+  osc.frequency.setValueAtTime(freq, now);
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.exponentialRampToValueAtTime(0.09, now + 0.02);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + dur * 1.4);
+  osc.connect(gain); gain.connect(audioCtx.destination);
+  osc.start(now); osc.stop(now + dur * 1.5);
+}
+
+function stepMusic() {
+  if (!isPlaying) return;
+  const [freq, dur] = MELODY[noteIdx % MELODY.length];
+  playBell(freq, dur);
+  noteIdx++;
+  musicTimer = setTimeout(stepMusic, dur * 1000);
+}
+
+function toggleMusic(forceOn = false) {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === "suspended") audioCtx.resume();
+  if (forceOn && isPlaying) return;
+  isPlaying = forceOn ? true : !isPlaying;
+  document.getElementById("musicBtn").classList.toggle("playing", isPlaying);
+  clearTimeout(musicTimer);
+  if (isPlaying) stepMusic();
+}
+document.getElementById("musicBtn").addEventListener("click", () => toggleMusic(false));
+
+/* =========================================================
+   2. Canvas 3D 粒子圣诞树 + 飘雪 + 烟花
+   ========================================================= */
+const canvas = document.getElementById("bg");
+const ctx = canvas.getContext("2d");
+let W = 0, H = 0, DPR = 1;
+
+function resize() {
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  W = window.innerWidth; H = window.innerHeight;
+  canvas.width = W * DPR; canvas.height = H * DPR;
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+}
+window.addEventListener("resize", resize);
+resize();
+
+// 圣诞树粒子
+const treeParticles = [];
+const COLORS = ["#ffd166", "#ffe8a3", "#ff6b6b", "#7ae582", "#ffffff", "#f4a261"];
+for (let i = 0; i < 420; i++) {
+  const t = i / 420; // 0 顶部 -> 1 底部
+  const angle = t * Math.PI * 18 + (Math.random() - 0.5) * 0.45;
+  const radius = Math.pow(t, 0.92) * 0.95 + (Math.random() - 0.5) * 0.08;
+  treeParticles.push({
+    t, angle, radius,
+    size: Math.random() * 2.4 + 1.1,
+    color: i % 9 === 0 ? "#ff595e" : (i % 7 === 0 ? "#ffd166" : COLORS[i % COLORS.length]),
+    phase: Math.random() * Math.PI * 2
+  });
+}
+
+// 飘雪
+const snows = Array.from({ length: 95 }, () => ({
+  x: Math.random() * W, y: Math.random() * H,
+  r: Math.random() * 2.3 + 0.8,
+  vy: Math.random() * 0.8 + 0.35,
+  vx: (Math.random() - 0.5) * 0.4,
+  o: Math.random() * 0.65 + 0.25
+}));
+
+// 烟花粒子
+const sparks = [];
+function burst(x, y, count = 36) {
+  for (let i = 0; i < count; i++) {
+    const a = (Math.PI * 2 * i) / count + Math.random() * 0.2;
+    const sp = Math.random() * 3.8 + 1.5;
+    sparks.push({
+      x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+      life: 1, decay: Math.random() * 0.018 + 0.014,
+      color: COLORS[i % COLORS.length],
+      size: Math.random() * 2.4 + 1.4
+    });
+  }
+}
+
+let rot = 0, targetDrag = 0;
+window.addEventListener("pointermove", e => {
+  targetDrag = ((e.clientX / W) - 0.5) * 0.6;
+});
+canvas.addEventListener("click", e => burst(e.clientX, e.clientY, 26));
+
+function drawStar(cx, cy, spikes, outerR, innerR) {
+  ctx.save();
+  ctx.beginPath();
+  for (let i = 0; i < spikes * 2; i++) {
+    const r = i % 2 === 0 ? outerR : innerR;
+    const a = (i * Math.PI) / spikes - Math.PI / 2;
+    ctx.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
+  }
+  ctx.closePath();
+  ctx.fillStyle = "#ffe680";
+  ctx.shadowColor = "#ffd166";
+  ctx.shadowBlur = 22;
+  ctx.fill();
+  ctx.restore();
+}
+
+function loop(now) {
+  ctx.clearRect(0, 0, W, H);
+  rot += 0.008;
+
+  // 背景飘雪
+  for (const s of snows) {
+    s.y += s.vy; s.x += s.vx + Math.sin(now * 0.001 + s.y * 0.01) * 0.25;
+    if (s.y > H + 10) { s.y = -10; s.x = Math.random() * W; }
+    if (s.x > W + 10) s.x = -10;
+    if (s.x < -10) s.x = W + 10;
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(255, 250, 240, ${s.o})`;
+    ctx.fill();
+  }
+
+  // 圣诞树位置和比例
+  const treeH = Math.min(H * 0.44, 340);
+  const treeR = Math.min(W * 0.34, 145);
+  const cx = W / 2;
+  const topY = H * 0.23;
+
+  // 树底柔光
+  const glow = ctx.createRadialGradient(cx, topY + treeH, 10, cx, topY + treeH, treeR * 1.25);
+  glow.addColorStop(0, "rgba(255, 209, 102, 0.22)");
+  glow.addColorStop(1, "rgba(255, 209, 102, 0)");
+  ctx.fillStyle = glow;
+  ctx.beginPath();
+  ctx.ellipse(cx, topY + treeH + 8, treeR * 1.15, 26, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 绘制 3D 粒子圣诞树
+  const projected = treeParticles.map(p => {
+    const a = p.angle + rot + targetDrag;
+    const x3 = Math.cos(a) * p.radius * treeR;
+    const z3 = Math.sin(a) * p.radius * treeR;
+    const scale = 360 / (360 + z3);
+    const sx = cx + x3 * scale;
+    const sy = topY + p.t * treeH + z3 * 0.08;
+    const twinkle = 0.55 + 0.45 * Math.sin(now * 0.004 + p.phase);
+    return { sx, sy, z3, r: p.size * scale, color: p.color, alpha: twinkle * (0.45 + 0.55 * scale) };
+  }).sort((a, b) => a.z3 - b.z3);
+
+  for (const p of projected) {
+    ctx.beginPath();
+    ctx.arc(p.sx, p.sy, p.r, 0, Math.PI * 2);
+    ctx.fillStyle = p.color;
+    ctx.globalAlpha = Math.min(1, p.alpha);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  // 树顶星星
+  const starPulse = 1 + Math.sin(now * 0.004) * 0.1;
+  drawStar(cx, topY - 8, 5, 13 * starPulse, 5.5 * starPulse);
+
+  // 烟花
+  for (let i = sparks.length - 1; i >= 0; i--) {
+    const sp = sparks[i];
+    sp.x += sp.vx; sp.y += sp.vy; sp.vy += 0.04; sp.life -= sp.decay;
+    if (sp.life <= 0) { sparks.splice(i, 1); continue; }
+    ctx.globalAlpha = sp.life;
+    ctx.fillStyle = sp.color;
+    ctx.beginPath();
+    ctx.arc(sp.x, sp.y, sp.size, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+/* =========================================================
+   3. 拆信封 & 悄悄话礼物盒交互
+   ========================================================= */
+const envelopeEl = document.getElementById("envelope");
+envelopeEl.addEventListener("click", () => {
+  envelopeEl.classList.add("open");
+  toggleMusic(true);
+  burst(W / 2, H / 2, 42);
+  setTimeout(() => {
+    document.getElementById("intro").classList.add("hidden");
+    document.getElementById("main-ui").classList.add("visible");
+  }, 550);
+});
+
+const giftRow = document.getElementById("giftRow");
+const noteModal = document.getElementById("noteModal");
+CONFIG.gifts.forEach((g) => {
+  const btn = document.createElement("button");
+  btn.className = "gift-btn";
+  btn.innerHTML = `<span class="dot"></span><span>${g.icon} ${g.label}</span>`;
+  btn.addEventListener("click", () => {
+    btn.classList.add("opened");
+    document.getElementById("noteIcon").textContent = g.icon;
+    document.getElementById("noteTitle").textContent = g.title;
+    document.getElementById("noteBody").textContent = g.text;
+    document.getElementById("noteSign").textContent = `—— ${CONFIG.fromName}`;
+    noteModal.classList.add("show");
+    burst(W / 2, H * 0.35, 30);
+  });
+  giftRow.appendChild(btn);
+});
+document.getElementById("closeNote").addEventListener("click", () => noteModal.classList.remove("show"));
+noteModal.addEventListener("click", e => { if (e.target === noteModal) noteModal.classList.remove("show"); });
+
+/* =========================================================
+   4. 刮刮乐交互
+   ========================================================= */
+const scratchModal = document.getElementById("scratchModal");
+const sCanvas = document.getElementById("scratchCanvas");
+const sCtx = sCanvas.getContext("2d");
+let scratching = false, revealed = false;
+
+function initScratch() {
+  const rect = sCanvas.parentElement.getBoundingClientRect();
+  sCanvas.width = rect.width;
+  sCanvas.height = rect.height;
+  revealed = false;
+  document.getElementById("scratchHint").textContent = "用手指或鼠标刮开金色涂层 👆";
+
+  const grad = sCtx.createLinearGradient(0, 0, sCanvas.width, sCanvas.height);
+  grad.addColorStop(0, "#e9c46a");
+  grad.addColorStop(0.5, "#f4d58d");
+  grad.addColorStop(1, "#d4a017");
+  sCtx.globalCompositeOperation = "source-over";
+  sCtx.fillStyle = grad;
+  sCtx.fillRect(0, 0, sCanvas.width, sCanvas.height);
+
+  sCtx.fillStyle = "rgba(120, 75, 10, 0.72)";
+  sCtx.font = "600 16px -apple-system, PingFang SC, sans-serif";
+  sCtx.textAlign = "center";
+  sCtx.textBaseline = "middle";
+  sCtx.fillText("✦ 刮开领取圣诞特权 ✦", sCanvas.width / 2, sCanvas.height / 2);
+}
+
+function scratchAt(clientX, clientY) {
+  if (revealed) return;
+  const rect = sCanvas.getBoundingClientRect();
+  const x = clientX - rect.left, y = clientY - rect.top;
+  sCtx.globalCompositeOperation = "destination-out";
+  sCtx.beginPath();
+  sCtx.arc(x, y, 22, 0, Math.PI * 2);
+  sCtx.fill();
+  checkReveal();
+}
+
+function checkReveal() {
+  const data = sCtx.getImageData(0, 0, sCanvas.width, sCanvas.height).data;
+  let cleared = 0;
+  for (let i = 3; i < data.length; i += 16) if (data[i] === 0) cleared++;
+  if (cleared / (data.length / 16) > 0.45) {
+    revealed = true;
+    sCtx.clearRect(0, 0, sCanvas.width, sCanvas.height);
+    document.getElementById("scratchHint").textContent = "🎉 已生效！截图发给我随时兑换";
+    burst(W * 0.3, H * 0.35, 32);
+    burst(W * 0.7, H * 0.35, 32);
+  }
+}
+
+sCanvas.addEventListener("pointerdown", e => { scratching = true; scratchAt(e.clientX, e.clientY); });
+window.addEventListener("pointermove", e => { if (scratching) scratchAt(e.clientX, e.clientY); });
+window.addEventListener("pointerup", () => { scratching = false; });
+
+document.getElementById("openScratch").addEventListener("click", () => {
+  scratchModal.classList.add("show");
+  setTimeout(initScratch, 60);
+});
+document.getElementById("closeScratch").addEventListener("click", () => scratchModal.classList.remove("show"));
+scratchModal.addEventListener("click", e => { if (e.target === scratchModal) scratchModal.classList.remove("show"); });
+</script>
+</body>
+</html>
