@@ -236,6 +236,89 @@
   }
   .scratch-trigger:active { transform: scale(0.95); }
 
+  .redpacket-trigger {
+    padding: 11px 20px; border-radius: 999px; border: 1px solid rgba(255, 224, 150, 0.7);
+    background: linear-gradient(135deg, #d62828, #9b111e);
+    color: #ffe8a3; font-size: 13.5px; font-weight: 600; letter-spacing: 1px;
+    box-shadow: 0 8px 24px rgba(214, 40, 40, 0.48), 0 0 16px rgba(255, 210, 110, 0.22);
+    cursor: pointer; transition: transform .2s;
+  }
+  .redpacket-trigger:active { transform: scale(0.95); }
+
+  /* 圣诞微信红包弹窗 */
+  .rp-card {
+    position: relative; width: 100%; max-width: 318px;
+    border-radius: 24px; overflow: hidden;
+    background: linear-gradient(170deg, #cf2e2e 0%, #a5141c 58%, #7d0c14 100%);
+    border: 1.5px solid rgba(255, 220, 145, 0.55);
+    box-shadow: 0 28px 70px rgba(0, 0, 0, 0.72), 0 0 42px rgba(230, 60, 50, 0.35);
+    text-align: center; color: #ffecc2;
+    transform: translateY(20px) scale(0.94);
+    transition: transform .35s cubic-bezier(.2, .9, .3, 1);
+  }
+  .modal-mask.show .rp-card { transform: translateY(0) scale(1); }
+  .rp-cover { padding: 34px 22px 32px; position: relative; }
+  .rp-arc {
+    position: absolute; top: -60px; left: -10%; right: -10%; height: 225px;
+    background: linear-gradient(180deg, #df3632, #bc1e22);
+    border-radius: 0 0 50% 50%;
+    box-shadow: 0 8px 24px rgba(80, 0, 0, 0.35);
+    border-bottom: 1.5px solid rgba(255, 215, 130, 0.45);
+  }
+  .rp-cover-content { position: relative; z-index: 2; }
+  .rp-from { font-size: 13px; color: rgba(255, 232, 180, 0.9); margin-bottom: 8px; }
+  .rp-wish { font-size: 20px; font-weight: 600; color: #fff2cc; letter-spacing: 1.5px; margin-bottom: 34px; }
+  .rp-open-btn {
+    width: 82px; height: 82px; border-radius: 50%; border: none;
+    margin: 0 auto 24px;
+    background: radial-gradient(circle at 35% 30%, #fff0b8, #e6b042 62%, #b57a14);
+    color: #5c3300; font-size: 32px; font-weight: 700;
+    box-shadow: 0 8px 26px rgba(0, 0, 0, 0.4), inset 0 2px 6px rgba(255, 255, 255, 0.8);
+    cursor: pointer; display: grid; place-items: center;
+    animation: pulseSeal 2s ease-in-out infinite;
+    transition: transform .2s;
+  }
+  .rp-open-btn.spinning { animation: rpFlip .65s ease-in-out; }
+  @keyframes rpFlip {
+    0% { transform: rotateY(0deg) scale(1); }
+    50% { transform: rotateY(360deg) scale(1.12); }
+    100% { transform: rotateY(720deg) scale(0.95); }
+  }
+  .rp-tip { font-size: 12px; color: rgba(255, 230, 180, 0.78); }
+
+  .rp-opened {
+    display: none; padding: 26px 22px 24px;
+    background: linear-gradient(180deg, #fff9ee 0%, #fff1d8 100%);
+    color: #7c2015;
+  }
+  .rp-opened.show { display: block; animation: popIn .4s ease; }
+  .rp-opened-badge {
+    display: inline-block; font-size: 11px; letter-spacing: 1.5px;
+    color: #c92a2a; background: rgba(201, 42, 42, 0.1);
+    padding: 4px 12px; border-radius: 999px; margin-bottom: 10px;
+  }
+  .rp-amount {
+    font-size: 30px; font-weight: 700; color: #c92a2a; margin: 6px 0 8px;
+    letter-spacing: 1px;
+  }
+  .rp-desc { font-size: 13px; color: #8c4a32; line-height: 1.6; margin-bottom: 16px; }
+  .rp-code-box {
+    background: #fff; border: 1.5px dashed #e0a82e; border-radius: 12px;
+    padding: 10px 12px; font-size: 13px; color: #5c2a18; font-weight: 500;
+    margin-bottom: 16px; word-break: break-all;
+  }
+  .rp-copy-btn {
+    width: 100%; padding: 11px 16px; border-radius: 999px; border: none;
+    background: linear-gradient(135deg, #d62828, #b5171c);
+    color: #fff3d1; font-size: 14px; font-weight: 600; cursor: pointer;
+    box-shadow: 0 6px 18px rgba(214, 40, 40, 0.35);
+    margin-bottom: 10px;
+  }
+  .rp-close-link {
+    background: none; border: none; color: #9c6644; font-size: 12.5px; cursor: pointer;
+    padding: 4px 12px;
+  }
+
   .secret-letter-btn {
     display: none;
     padding: 11px 20px; border-radius: 999px; border: 1px solid rgba(255, 180, 200, 0.7);
@@ -338,7 +421,7 @@
 <div class="top-bar">
   <div class="top-left">
     <div class="badge">XMAS EVE · 2026</div>
-    <button class="egg-pill" id="eggBadge">✨ 彩蛋 0/5</button>
+    <button class="egg-pill" id="eggBadge">✨ 彩蛋 0/6</button>
   </div>
   <div class="top-right">
     <button class="icon-btn" id="meteorBtn" title="召唤流星与烟花">🌠</button>
@@ -365,14 +448,15 @@
   <div class="header-title">
     <h2 id="mainTitle">平安夜快乐</h2>
     <p id="mainSubtitle"></p>
-    <div class="hint-sub">可拖动旋转圣诞树 · 点击夜空放烟花 · 藏着 5 个隐藏彩蛋</div>
+    <div class="hint-sub">可拖动旋转圣诞树 · 点击夜空放烟花 · 藏着 6 个隐藏彩蛋</div>
   </div>
 
   <div class="dock">
     <div class="gift-row" id="giftRow"></div>
     <div class="action-row">
-      <button class="scratch-trigger" id="openScratch">🎟️ 刮开圣诞特权券</button>
-      <button class="secret-letter-btn" id="openSecretLetter">💖 拆开隐藏终极信</button>
+      <button class="redpacket-trigger" id="openRedPacket">🧧 拆微信红包</button>
+      <button class="scratch-trigger" id="openScratch">🎟️ 圣诞刮刮乐</button>
+      <button class="secret-letter-btn" id="openSecretLetter">💖 隐藏终极信</button>
     </div>
   </div>
 </div>
@@ -414,6 +498,29 @@
     <div class="btn-group">
       <button class="primary-btn" id="nextCouponBtn" style="display:none;">✨ 再刮一张隐藏券</button>
       <button class="close-btn" id="closeScratch">放进心愿口袋</button>
+    </div>
+  </div>
+</div>
+
+<!-- 微信圣诞红包弹窗 -->
+<div class="modal-mask" id="rpModal">
+  <div class="rp-card">
+    <div class="rp-cover" id="rpCover">
+      <div class="rp-arc"></div>
+      <div class="rp-cover-content">
+        <div class="rp-from" id="rpFrom">来自 一直想着你的人 的圣诞红包</div>
+        <div class="rp-wish" id="rpWish">平安夜快乐，大吉大利</div>
+        <button class="rp-open-btn" id="rpOpenBtn">開</button>
+        <div class="rp-tip">点击「開」拆开专属微信真红包</div>
+      </div>
+    </div>
+    <div class="rp-opened" id="rpOpened">
+      <div class="rp-opened-badge">🎄 微信真红包待领取</div>
+      <div class="rp-amount" id="rpAmount"></div>
+      <div class="rp-desc" id="rpDesc"></div>
+      <div class="rp-code-box" id="rpCodeBox"></div>
+      <button class="rp-copy-btn" id="rpCopyBtn">📋 复制领奖暗号，回微信秒领真红包</button>
+      <button class="rp-close-link" id="closeRp">收起红包</button>
     </div>
   </div>
 </div>
@@ -486,6 +593,12 @@ const CONFIG = {
       sub: "不开心时出示本券，立刻切换哄人模式，无限次使用 💖"
     }
   ],
+  redPacket: {
+    wish: "平安夜快乐，专属宠爱红包",
+    amount: "神秘专属金额",      // 可改成具体数字，如 "¥52.00"、"¥131.40"、"¥520.00"
+    desc: "已为你备好真正的微信圣诞红包！复制下方暗号切回微信发给我，真红包立刻发给你 🧧",
+    claimCode: "🎄平安夜快乐！我拆开圣诞树啦，来领我的微信专属真红包🧧"
+  },
   danmakuList: [
     "✨ 平安夜快乐，愿你永远被温柔包围",
     "💖 你比今晚的圣诞树还要耀眼",
@@ -517,11 +630,12 @@ function showToast(msg) {
    彩蛋进度系统（共 5 个彩蛋）
    ========================================================= */
 const EGG_DEFS = [
-  { id: "star",    name: "点亮许愿之星", hint: "连续点击树顶大星星 3 次" },
-  { id: "sleigh",  name: "捕获圣诞老人", hint: "点中夜空飞过的驯鹿雪橇" },
-  { id: "gifts",   name: "集齐全部礼盒", hint: "拆开树下全部 4 份礼物" },
-  { id: "scratch", name: "刮出隐藏 SSR 券", hint: "在刮刮乐里刮出第 3 张特权券" },
-  { id: "meteor",  name: "召唤星雨烟花", hint: "点击右上角 🌠 或长按夜空连放烟花" }
+  { id: "star",      name: "点亮许愿之星", hint: "连续点击树顶大星星 3 次" },
+  { id: "sleigh",    name: "捕获圣诞老人", hint: "点中夜空飞过的驯鹿雪橇" },
+  { id: "gifts",     name: "集齐全部礼盒", hint: "拆开树下全部 4 份礼物" },
+  { id: "scratch",   name: "刮出隐藏 SSR 券", hint: "在刮刮乐里刮出第 3 张特权券" },
+  { id: "redpacket", name: "拆开圣诞微信红包", hint: "点击底部红金按钮拆开微信红包" },
+  { id: "meteor",    name: "召唤星雨烟花", hint: "点击右上角 🌠 或长按夜空连放烟花" }
 ];
 const foundEggs = new Set();
 
@@ -1148,6 +1262,63 @@ nextCouponBtn.addEventListener("click", () => {
 });
 document.getElementById("closeScratch").addEventListener("click", () => scratchModal.classList.remove("show"));
 scratchModal.addEventListener("click", e => { if (e.target === scratchModal) scratchModal.classList.remove("show"); });
+
+/* =========================================================
+   6. 圣诞微信红包交互（拆开动画 + 金币音效 + 一键复制暗号）
+   ========================================================= */
+const rpModal = document.getElementById("rpModal");
+const rpCover = document.getElementById("rpCover");
+const rpOpened = document.getElementById("rpOpened");
+const rpOpenBtn = document.getElementById("rpOpenBtn");
+
+document.getElementById("rpFrom").textContent = `来自 ${CONFIG.fromName} 的圣诞红包`;
+document.getElementById("rpWish").textContent = CONFIG.redPacket.wish;
+document.getElementById("rpAmount").textContent = CONFIG.redPacket.amount;
+document.getElementById("rpDesc").textContent = CONFIG.redPacket.desc;
+document.getElementById("rpCodeBox").textContent = CONFIG.redPacket.claimCode;
+
+function playCoinChime() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === "suspended") audioCtx.resume();
+  [1046.5, 1318.5, 1567.98, 2093.0].forEach((f, idx) => {
+    setTimeout(() => playBell(f, 0.28, 0.11), idx * 75);
+  });
+}
+
+document.getElementById("openRedPacket").addEventListener("click", () => {
+  rpModal.classList.add("show");
+});
+
+rpOpenBtn.addEventListener("click", () => {
+  if (rpOpenBtn.classList.contains("spinning")) return;
+  rpOpenBtn.classList.add("spinning");
+  playCoinChime();
+  setTimeout(() => {
+    rpOpenBtn.classList.remove("spinning");
+    rpCover.style.display = "none";
+    rpOpened.classList.add("show");
+    burst(W * 0.3, H * 0.35, 42, true);
+    burst(W * 0.7, H * 0.35, 42, true);
+    burst(W * 0.5, H * 0.25, 36, false);
+    unlockEgg("redpacket", "🧧 拆开圣诞微信红包！快复制暗号回微信领真红包吧！");
+  }, 620);
+});
+
+document.getElementById("rpCopyBtn").addEventListener("click", async () => {
+  const code = CONFIG.redPacket.claimCode;
+  try {
+    await navigator.clipboard.writeText(code);
+  } catch {
+    const ta = document.createElement("textarea");
+    ta.value = code; document.body.appendChild(ta); ta.select();
+    document.execCommand("copy"); ta.remove();
+  }
+  showToast("✅ 暗号已复制！切回微信发给我，真红包秒到账 🧧");
+  burst(W / 2, H * 0.4, 34, true);
+});
+
+document.getElementById("closeRp").addEventListener("click", () => rpModal.classList.remove("show"));
+rpModal.addEventListener("click", e => { if (e.target === rpModal) rpModal.classList.remove("show"); });
 </script>
 </body>
 </html>
